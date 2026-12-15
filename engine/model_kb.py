@@ -33,13 +33,24 @@ ASMI_URL = os.getenv("ASMI_URL", "http://127.0.0.1:9090")
 R1O_URL = os.getenv("R1O_URL", "http://localhost:59408")
 
 
+def serve_config_name(r: dict) -> str | None:
+    """The serve-config a record came from, or None.
+
+    `source` is a dict on ingested rows ({serve_config_name, ...}) but the
+    tier string on authored_recipe rows ("user" | "benchmark" | "research",
+    recipe_store._authored_row). A lookup must not assume the dict.
+    """
+    src = r.get("source")
+    return src.get("serve_config_name") if isinstance(src, dict) else None
+
+
 def _find_record(records: list[dict], recipe_id: str) -> dict | None:
     rid = recipe_id.removeprefix("recipe:")
     for r in records:
         if r.get("recipe_id") == rid or r.get("id") == recipe_id or r.get("id") == f"recipe:{rid}":
             return r
         # also allow serve-config name match
-        src = (r.get("source") or {}).get("serve_config_name")
+        src = serve_config_name(r)
         if src == rid or src == recipe_id:
             return r
     return None
@@ -194,7 +205,7 @@ def cmd_load(args: argparse.Namespace) -> int:
 
     asmi_body = asmi_body_of(body)
     port = plan["port"]
-    recipe_name = rec.get("recipe_id") or (rec.get("source") or {}).get("serve_config_name")
+    recipe_name = rec.get("recipe_id") or serve_config_name(rec)
     # Only explicit --direct bypasses the r1o guarded apply path.
     # --port alone is recorded on the body for dry-run / direct tests, but
     # live loads without --direct always go through guardedServeLoad.
