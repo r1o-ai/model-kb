@@ -155,6 +155,10 @@ def main() -> int:
     ap.add_argument("--skip-embed", action="store_true")
     ap.add_argument("--skip-index", action="store_true")
     ap.add_argument("--skip-verify", action="store_true")
+    ap.add_argument("--template-probe", action="store_true",
+                    help="After the fold, probe each recipe's live endpoint for the thinking-kwargs "
+                         "contract (optional; also on when MODEL_KB_TEMPLATE_PROBE=1). Never fatal: "
+                         "a disparity is recorded through the recipe writer, the generation stands.")
     ap.add_argument("--lock-timeout", type=float, default=float(os.getenv("MODEL_KB_LOCK_TIMEOUT_S", "7200")),
                     help="Seconds to wait for another ingest to finish (default 7200)")
     args = ap.parse_args()
@@ -242,6 +246,13 @@ def main() -> int:
         except EngineCatalogUnavailable as e:
             print(f"FAIL: no live engine catalog from asmi — fold aborted, nothing kept ({e})", flush=True)
             return EXIT_NO_ENGINES
+
+        # Optional: live thinking-kwargs check. Off unless asked — it sends real
+        # requests to whatever endpoints the recipes record. A failure here does
+        # not roll the generation back; the probe writes only through recipe_store.
+        if args.template_probe or os.getenv("MODEL_KB_TEMPLATE_PROBE") == "1":
+            print("+ template probe (thinking-kwargs vs live engines)", flush=True)
+            run("template_probe.py", "--root", str(ROOT), "--write", required=False)
 
         if not args.skip_index:
             run("build_bm25.py", "--rebuild")
