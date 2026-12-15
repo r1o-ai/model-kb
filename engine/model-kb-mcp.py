@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT))
 
 from build_bm25 import load_index, load_records, search as bm25_search  # noqa: E402
 from ingest_serve_configs import asmi_body_of, materialize_load, recipe_to_serve_request  # noqa: E402
+from model_kb import serve_config_name  # noqa: E402
 
 mcp = FastMCP("model-kb")
 
@@ -68,7 +69,7 @@ def _find(records: list[dict], recipe_id: str) -> dict | None:
     for r in records:
         if r.get("recipe_id") == rid or r.get("id") in (recipe_id, f"recipe:{rid}"):
             return r
-        if (r.get("source") or {}).get("serve_config_name") in (rid, recipe_id):
+        if serve_config_name(r) in (rid, recipe_id):
             return r
     lower = rid.lower()
     exact: list[dict] = []

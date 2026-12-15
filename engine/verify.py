@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT))
 
 from ingest_serve_configs import DEFAULT_CONFIG as DEFAULT_SERVE_CONFIGS  # noqa: E402 — the recipes' upstream
 from lib.asmi_load import LOAD_REQUEST_FIELDS  # noqa: E402
+from model_kb import serve_config_name  # noqa: E402
 
 
 def load_records(path: Path) -> list[dict]:
@@ -56,7 +57,7 @@ def serve_round_trip(recipes: list[dict], configs: list[dict]) -> dict:
     name `serve.<key>`; anything else is a lost knob.
     """
     by_name = {
-        (r.get("source") or {}).get("serve_config_name") or r.get("recipe_id"): r
+        serve_config_name(r) or r.get("recipe_id"): r
         for r in recipes
     }
     out: dict = {"dropped": [], "changed": [], "unmatched": [], "unexplained": []}
